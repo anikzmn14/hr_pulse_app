@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>HR Pulse: Система прогнозирования текучести кадров</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+    <div class="container">
+        <h1>HR Pulse: система прогнозирования текучести кадров</h1>
+        
+        <div class="form-container">
+            <h2>Введите данные о сотруднике:</h2>
+            
+            <form action="{{ url_for('predict') }}" method="POST" class="prediction-form">
+                <div class="form-group">
+                    <label for="employee_id">Табельный номер сотрудника:</label>
+                    <input type="text" id="employee_id" name="employee_id" required 
+                        placeholder="Например: 23659" class="form-control">
+                </div>
+                
+                <div class="form-group">
+                    <label for="position">Текущая должность:</label>
+                    <input type="text" id="position" name="position" 
+                        placeholder="Например: Developer" class="form-control">
+                </div>
+                
+                <div class="form-group">
+                    <label for="Department">Отдел:</label>
+                    <select id="Department" name="Department" required class="form-control">
+                        <option value="">Выберите отдел</option>
+                        {% for dept in departments %}
+                        <option value="{{ dept }}">{{ dept }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="satisfaction_level">Удовлетворенность (0.0-1.0):</label>
+                        <input type="number" id="satisfaction_level" name="satisfaction_level" 
+                            min="0" max="1" step="0.01" required placeholder="0.09" 
+                            class="form-control">
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="last_evaluation">Оценка ревью (0.36-1.0):</label>
+                        <input type="number" id="last_evaluation" name="last_evaluation" 
+                            min="0.36" max="1" step="0.01" required placeholder="0.53" 
+                            class="form-control">
+                    </div>
+                </div>
+                
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="number_project">Количество проектов:</label>
+                        <input type="number" id="number_project" name="number_project" 
+                            min="1" max="10" required placeholder="3" class="form-control">
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="average_montly_hours">Часов в месяц:</label>
+                        <input type="number" id="average_montly_hours" name="average_montly_hours" 
+                            min="80" max="400" required placeholder="200" class="form-control">
+                    </div>
+                </div>
+                
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="time_spend_company">Стаж (лет):</label>
+                        <input type="number" id="time_spend_company" name="time_spend_company" 
+                            min="1" max="20" required placeholder="4" class="form-control">
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="salary">Уровень зарплаты:</label>
+                        <select id="salary" name="salary" required class="form-control">
+                            <option value="">Выберите уровень</option>
+                            {% for sal in salaries %}
+                            <option value="{{ sal }}">{{ sal }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                </div>
+                
+                <div class="form-row">
+                    <div class="form-group checkbox-group">
+                        <label>
+                            <input type="checkbox" name="Work_accident" value="yes">
+                            Несчастный случай на работе
+                        </label>
+                    </div>
+                    
+                    <div class="form-group checkbox-group">
+                        <label>
+                            
+                            <input type="checkbox" name="promotion_last_5years" value="yes">
+                            Повышение за последние 5 лет
+                        </label>
+                    </div>
+                </div>
+                
+                <div class="form-actions">
+                    <button type="submit" class="btn-primary">Прогноз риска увольнения</button>
+                    <button type="reset" class="btn-secondary">Очистить</button>
+                </div>
+            </form>
+        </div>
+        
+        <div class="info-block">
+            <h3>О системе</h3>
+            <p>HR Pulse использует алгоритм машинного обучения XGBoost для анализа риска увольнения сотрудников. 
+               Система учитывает множество факторов: удовлетворенность работой, нагрузку, карьерный рост и другие.</p>
+            <p><strong>Важно:</strong> В соответствии с ФЗ-152 "О персональных данных" система не отображает ФИО сотрудников.</p>
+        </div>
+    </div>
+</body>
+</html>

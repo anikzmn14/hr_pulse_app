@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Карточка прогноза - Сотрудник {{ result.employee_id }}</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+    <div class="container">
+        <div class="prediction-card">
+            <div class="card-header">
+                <h2>Сотрудник {{ result.employee_id }}</h2>
+                <p><strong>Должность:</strong> {{ result.position }}</p>
+                <p><strong>Отдел:</strong> {{ result.Department }}</p>
+            </div>
+            
+            <div class="prediction-result {{ result.risk_color }}">
+                <h3>Прогноз увольнения: <span class="probability">{{ result.prediction_prob }}%</span></h3>
+                <p class="risk-level">({{ result.risk_level }})</p>
+            </div>
+            
+            <div class="metrics-display">
+                <div class="metric-item">
+                    <span class="metric-label">Удовлетворенность:</span>
+                    <span class="metric-value">{{ result.satisfaction_display }}/10</span>
+                </div>
+                <div class="metric-item">
+                    <span class="metric-label">Оценка ревью:</span>
+                    <span class="metric-value">{{ result.review_display }}/5</span>
+                </div>
+            </div>
+            
+            {% if result.factors %}
+            <div class="factors-section">
+                <h4>Ключевые факторы (100-бальная шкала):</h4>
+                <ul class="factors-list">
+                    {% for factor in result.factors %}
+                    <li class="factor-item {{ factor.color }}">
+                        <span class="factor-sign">{{ factor.sign }}</span>
+                        <span class="factor-value">{{ factor.value }}</span>
+                        <span class="factor-text">{{ factor.text }}</span>
+                    </li>
+                    {% endfor %}
+                </ul>
+            </div>
+            {% endif %}
+            
+            <div class="recommendations-section">
+                <h4>Рекомендации:</h4>
+                <ol class="recommendations-list">
+                    {% for rec in result.recommendations %}
+                    <li>{{ rec }}</li>
+                    {% endfor %}
+                </ol>
+                <p class="deadline"><strong>Срок выполнения:</strong> до {{ result.deadline }}</p>
+            </div>
+            
+            <div class="card-actions">
+                <a href="{{ url_for('index') }}" class="btn-secondary">Новый прогноз</a>
+                <button onclick="window.print()" class="btn-primary">Печать карточки</button>
+            </div>
+        </div>
+    </div>
+</body>
+</html>
