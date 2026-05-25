@@ -12,7 +12,7 @@
             <div class="card-header">
                 <h2>Сотрудник {{ result.employee_id }}</h2>
                 <p><strong>Должность:</strong> {{ result.position }}</p>
-                <p><strong>Отдел:</strong> {{ result.Department }}</p>
+                <p><strong>Отдел:</strong> {{ result.department }}</p>
             </div>
             
             <div class="prediction-result {{ result.risk_color }}">
@@ -22,18 +22,38 @@
             
             <div class="metrics-display">
                 <div class="metric-item">
-                    <span class="metric-label">Удовлетворенность:</span>
-                    <span class="metric-value">{{ result.satisfaction_display }}/10</span>
+                    <span class="metric-label">Удовлетворённость</span>
+                    <span class="metric-value">{{ result.satisfaction_display }}<span class="metric-max">/1.00</span></span>
                 </div>
                 <div class="metric-item">
-                    <span class="metric-label">Оценка ревью:</span>
-                    <span class="metric-value">{{ result.review_display }}/5</span>
+                    <span class="metric-label">Оценка ревью</span>
+                    <span class="metric-value">{{ result.review_display }}<span class="metric-max">/1.00</span></span>
+                </div>
+                <div class="metric-item">
+                    <span class="metric-label">Проектов</span>
+                    <span class="metric-value">{{ result.projects_display }}</span>
+                </div>
+                <div class="metric-item">
+                    <span class="metric-label">Часов в месяц</span>
+                    <span class="metric-value">{{ result.hours_display }}</span>
+                </div>
+                <div class="metric-item">
+                    <span class="metric-label">Стаж (лет)</span>
+                    <span class="metric-value">{{ result.tenure_display }}</span>
+                </div>
+                <div class="metric-item">
+                    <span class="metric-label">Несчастный случай</span>
+                    <span class="metric-value">{{ result.accident_display }}</span>
+                </div>
+                <div class="metric-item">
+                    <span class="metric-label">Повышение за 5 лет</span>
+                    <span class="metric-value">{{ result.promotion_display }}</span>
                 </div>
             </div>
             
             {% if result.factors %}
             <div class="factors-section">
-                <h4>Ключевые факторы (100-бальная шкала):</h4>
+                <h4>Ключевые факторы риска:</h4>
                 <ul class="factors-list">
                     {% for factor in result.factors %}
                     <li class="factor-item {{ factor.color }}">

@@ -3,7 +3,8 @@ import pandas as pd
 import numpy as np
 import joblib
 import os
-from datetime import datetime, timedelta
+from datetime import datetime
+from calendar import monthrange
 
 app = Flask(__name__)
 
@@ -26,56 +27,69 @@ def load_model():
 def generate_recommendations(data, prediction_prob):
     recommendations = []
     factors = []
-    
-    # Удовлетворенность
+
     satisfaction = data.get('satisfaction_level', 0.5)
     if satisfaction < 0.4:
         factors.append({
-            'text': f'Низкая удовлетворенность ({satisfaction:.2f})',
+            'sign': '▼',
+            'value': f'{satisfaction * 10:.1f}/10',
+            'text': 'Низкая удовлетворенность',
             'color': 'red'
         })
         recommendations.append('Провести 1:1 с руководителем для выявления причин недовольства')
-    
-    # Оценка ревью
+
     evaluation = data.get('last_evaluation', 0.5)
     if evaluation < 0.5:
         factors.append({
-            'text': f'Низкая оценка по Performance Review ({evaluation:.2f})',
+            'sign': '▼',
+            'value': f'{evaluation * 5:.1f}/5',
+            'text': 'Низкая оценка по Performance Review',
             'color': 'red'
         })
         recommendations.append('Разработать план повышения эффективности')
-    
-    # Переработки
+
     hours = data.get('average_montly_hours', 160)
     if hours > 200:
         factors.append({
-            'text': f'Переработки ({hours:.0f} ч/мес)',
+            'sign': '▲',
+            'value': f'{hours} ч/мес',
+            'text': 'Переработки (норма ≤ 200 ч)',
             'color': 'red'
         })
         recommendations.append('Сократить переработки (перераспределить задачи)')
-    
-    # Карьерная стагнация
+
     promotion = data.get('promotion_last_5years', 0)
     tenure = data.get('time_spend_company', 0)
     if promotion == 0 and tenure >= 3:
         factors.append({
-            'text': f'Стаж ≥ {tenure:.0f} лет без повышения',
+            'sign': '⚠',
+            'value': f'{tenure} лет',
+            'text': 'Без повышения за весь стаж',
             'color': 'orange'
         })
         recommendations.append('Предложить план развития / бонус')
-    
+
     if not recommendations:
         recommendations.append('Провести плановую встречу для обсуждения карьерных целей')
         recommendations.append('Предложить участие в интересных проектах')
-    
-    deadline = datetime.now() + timedelta(days=14)
-    
-    return factors, recommendations, deadline.strftime('%d %B').replace(' 0', ' ')
+
+    # Дедлайн — ровно 1 месяц с момента скоринга
+    now = datetime.now()
+    next_month = now.month % 12 + 1
+    next_year = now.year + (1 if now.month == 12 else 0)
+    deadline = now.replace(
+        year=next_year,
+        month=next_month,
+        day=min(now.day, monthrange(next_year, next_month)[1])
+    )
+
+    return factors, recommendations, deadline.strftime('%d %B %Y')
 
 @app.route('/')
 def index():
     departments = list(label_encoders['Department'].classes_) if label_encoders else []
-    salaries = list(label_encoders['salary'].classes_) if label_encoders else []
+    salary_map = label_encoders['salary'] if label_encoders else {}
+    salaries = list(salary_map.keys()) if isinstance(salary_map, dict) else list(salary_map.classes_)
     return render_template('index.html', departments=departments, salaries=salaries)
 
 @app.route('/predict', methods=['POST'])
@@ -93,17 +107,18 @@ def predict():
             if field not in form_data or not form_data[field] or form_data[field] == 'None':
                 return jsonify({'error': f'Поле {field} не заполнено'}), 400
         
-        # Проверка, что значения Department и salary существуют в энкодерах
         if form_data['Department'] not in label_encoders['Department'].classes_:
             return jsonify({
                 'error': f'Неверное значение отдела: {form_data["Department"]}. '
                         f'Доступные: {list(label_encoders["Department"].classes_)}'
             }), 400
         
-        if form_data['salary'] not in label_encoders['salary'].classes_:
+        salary_map = label_encoders['salary']
+        valid_salaries = list(salary_map.keys()) if isinstance(salary_map, dict) else list(salary_map.classes_)
+        if form_data['salary'] not in valid_salaries:
             return jsonify({
                 'error': f'Неверное значение зарплаты: {form_data["salary"]}. '
-                        f'Доступные: {list(label_encoders["salary"].classes_)}'
+                        f'Доступные: {valid_salaries}'
             }), 400
         
         data = {
@@ -121,17 +136,19 @@ def predict():
         
         # Кодирование категориальных признаков
         data['Department'] = int(label_encoders['Department'].transform([data['Department']])[0])
-        data['salary'] = int(label_encoders['salary'].transform([data['salary']])[0])
+        salary_map = label_encoders['salary']
+        if isinstance(salary_map, dict):
+            data['salary'] = salary_map[data['salary']]
+        else:
+            data['salary'] = int(salary_map.transform([data['salary']])[0])
         
         # Подготовка DataFrame
         df_input = pd.DataFrame([data])
-        
-        # Добавляем отсутствующие колонки
+
         for col in feature_cols:
             if col not in df_input.columns:
                 df_input[col] = 0
         
-        # Приводим к правильному порядку
         df_input = df_input[feature_cols]
         
         # Прогнозирование
@@ -143,7 +160,7 @@ def predict():
         if prediction_percent >= 70:
             risk_level = 'Высокий риск'
             risk_color = 'red'
-        elif prediction_percent >= 40:
+        elif prediction_percent >= 50:
             risk_level = 'Средний риск'
             risk_color = 'orange'
         else:
@@ -163,8 +180,13 @@ def predict():
             'factors': factors,
             'recommendations': recommendations,
             'deadline': deadline,
-            'satisfaction_display': round(data['satisfaction_level'], 2),
-            'review_display': round(data['last_evaluation'], 2)
+            'satisfaction_display': f"{data['satisfaction_level']:.2f}",
+            'review_display': f"{data['last_evaluation']:.2f}",
+            'projects_display': data['number_project'],
+            'hours_display': data['average_montly_hours'],
+            'tenure_display': data['time_spend_company'],
+            'accident_display': 'Да' if data['Work_accident'] == 1 else 'Нет',
+            'promotion_display': 'Да' if data['promotion_last_5years'] == 1 else 'Нет'
         }
         
         return render_template('prediction_card.html', result=result)
